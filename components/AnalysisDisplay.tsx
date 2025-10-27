@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import type { AnalysisResult } from '../types';
+import TraitCard from './TraitCard';
 
 // Extend the Window interface to include the PDF generation libraries
 declare global {
@@ -25,7 +26,9 @@ const InfoSection: React.FC<InfoSectionProps> = ({ title, children }) => (
 
 const AnalysisDisplay: React.FC<{ result: AnalysisResult }> = ({ result }) => {
     const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+    const [pdfStatus, setPdfStatus] = useState<string | null>(null);
     const analysisContentRef = useRef<HTMLDivElement>(null);
+    const statusTimeoutRef = useRef<number | null>(null);
 
     const handleDownloadPdf = () => {
         const input = analysisContentRef.current;
@@ -34,7 +37,12 @@ const AnalysisDisplay: React.FC<{ result: AnalysisResult }> = ({ result }) => {
             return;
         }
 
+        if (statusTimeoutRef.current) {
+            clearTimeout(statusTimeoutRef.current);
+        }
+
         setIsGeneratingPdf(true);
+        setPdfStatus('Generando PDF...');
 
         window.html2canvas(input, {
             backgroundColor: '#111827', // Match bg-gray-900 for consistency
@@ -47,34 +55,27 @@ const AnalysisDisplay: React.FC<{ result: AnalysisResult }> = ({ result }) => {
                     const subtitleElement = titleElement.nextElementSibling as HTMLElement;
 
                     if (titleContainer) {
-                        // The original header section uses a bottom border.
-                        // For the PDF, we'll replace this with a solid dark blue background
-                        // for better visual grouping and to ensure high contrast for the white text.
                         Object.assign(titleContainer.style, {
-                            backgroundColor: '#1E3A8A', // A rich, dark blue (e.g., Tailwind's blue-800)
+                            backgroundColor: '#1E3A8A',
                             padding: '24px',
                             borderBottom: 'none',
                             borderRadius: '8px',
-                            marginBottom: '40px' // Keep the original margin
+                            marginBottom: '40px'
                         });
                     }
                     
-                    // The original H1 uses `bg-clip-text` for a gradient, which html2canvas
-                    // cannot render correctly. We strip all classes and apply simple inline
-                    // styles to ensure it renders as solid white text in the PDF.
                     titleElement.className = '';
                     Object.assign(titleElement.style, {
-                        color: '#FFFFFF', // White text
+                        color: '#FFFFFF',
                         fontSize: '2.25rem',
                         fontWeight: 'bold',
-                        background: 'none', // Remove gradient background
+                        background: 'none',
                     });
 
                     if (subtitleElement && subtitleElement.tagName === 'P') {
-                        // Ensure the subtitle is also styled for high contrast against the new background.
                         subtitleElement.className = '';
                          Object.assign(subtitleElement.style, {
-                            color: '#E5E7EB', // A light gray (e.g., Tailwind's gray-200)
+                            color: '#E5E7EB',
                             marginTop: '8px',
                             fontSize: '1.125rem'
                         });
@@ -85,8 +86,7 @@ const AnalysisDisplay: React.FC<{ result: AnalysisResult }> = ({ result }) => {
             const imgData = canvas.toDataURL('image/png');
             const { jsPDF } = window.jspdf;
             
-            // Create a single, continuous PDF page
-            const pdfWidth = 210; // A4 width in mm
+            const pdfWidth = 210;
             const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
             
             const pdf = new jsPDF({
@@ -110,16 +110,30 @@ const AnalysisDisplay: React.FC<{ result: AnalysisResult }> = ({ result }) => {
             const fileName = result.caseTitle ? `analisis_vera_${slugify(result.caseTitle)}.pdf` : 'analisis_vera.pdf';
             
             pdf.save(fileName);
+            setPdfStatus('PDF Descargado');
         }).catch((error: any) => {
             console.error('Error generating PDF:', error);
+            setPdfStatus('Error al generar PDF');
         }).finally(() => {
             setIsGeneratingPdf(false);
+            statusTimeoutRef.current = window.setTimeout(() => {
+                setPdfStatus(null);
+            }, 4000);
         });
     };
     
     return (
         <div className="mt-8 animate-fade-in">
-            <div className="flex justify-end mb-6">
+            <div className="flex justify-end items-center gap-4 mb-6">
+                 {pdfStatus && (
+                     <p className={`transition-opacity duration-300 text-sm font-medium ${
+                        pdfStatus.startsWith('Error') ? 'text-red-400' :
+                        pdfStatus === 'Generando PDF...' ? 'text-blue-300' :
+                        'text-green-400'
+                     }`}>
+                        {pdfStatus}
+                     </p>
+                )}
                 <button
                     onClick={handleDownloadPdf}
                     disabled={isGeneratingPdf}
@@ -129,7 +143,7 @@ const AnalysisDisplay: React.FC<{ result: AnalysisResult }> = ({ result }) => {
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                     </svg>
-                    {isGeneratingPdf ? 'Generando PDF...' : 'Descargar PDF'}
+                    {isGeneratingPdf ? 'Generando...' : 'Descargar PDF'}
                 </button>
             </div>
             
@@ -200,6 +214,16 @@ const AnalysisDisplay: React.FC<{ result: AnalysisResult }> = ({ result }) => {
                                 <div>
                                     <h3 className="font-semibold text-teal-300 text-lg">Perfil Físico y Demográfico</h3>
                                     <p className="text-gray-300 mt-1 whitespace-pre-wrap">{result.offenderProfile.physicalAndDemographicProfile}</p>
+                                </div>
+                            </InfoSection>
+                        )}
+
+                        {result.psychopathyTraits && result.psychopathyTraits.length > 0 && (
+                            <InfoSection title="Evaluación de Rasgos Psicopáticos">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    {result.psychopathyTraits.map((trait, index) => (
+                                        <TraitCard key={index} trait={trait} />
+                                    ))}
                                 </div>
                             </InfoSection>
                         )}

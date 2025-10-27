@@ -24,7 +24,25 @@ El método V.E.R.A. es una técnica de elaboración de perfiles psicológicos de
 
 **Tu Tarea:**
 
-Analiza el siguiente texto que describe un delito violento. Tu primera acción será crear un título conciso y descriptivo para el caso. A continuación, aplica el método V.E.R.A. de forma estricta y devuelve tu análisis completo, incluyendo el título, en el formato JSON estructurado que se te proporciona. Tu análisis debe ser objetivo, basarse únicamente en la información del caso y culminar con sugerencias prácticas para la investigación.
+Analiza el siguiente texto que describe un delito violento. Tu primera acción será crear un título conciso y descriptivo para el caso. A continuación, aplica el método V.E.R.A. de forma estricta.
+
+**Evaluación de Rasgos Psicopáticos:**
+Después del análisis V.E.R.A., realiza una evaluación de los siguientes rasgos psicopáticos. Para cada rasgo, proporciona:
+1.  **Puntuación:** Un número entero del 1 (rasgo ausente) al 10 (rasgo muy pronunciado).
+2.  **Evidencia:** Una cita directa o descripción muy breve del texto que respalda tu puntuación.
+3.  **Justificación:** Una explicación concisa de por qué la evidencia te lleva a esa puntuación.
+
+**Rasgos a Evaluar:**
+*   Grandiosidad / Sentido de auto-importancia
+*   Falta de remordimiento o culpa
+*   Insensibilidad / Falta de empatía
+*   Encanto superficial y manipulación
+*   Impulsividad
+*   Pobre control del comportamiento
+*   Búsqueda de excitación / Necesidad de estimulación
+*   Irresponsabilidad
+
+Tu análisis completo (V.E.R.A. + Rasgos Psicopáticos) debe ser devuelto en el formato JSON estructurado que se te proporciona. Tu análisis debe ser objetivo, basarse únicamente en la información del caso y culminar con sugerencias prácticas para la investigación.
 `;
 
 const responseSchema = {
@@ -75,17 +93,31 @@ const responseSchema = {
                 type: Type.STRING,
                 description: "Una sugerencia concreta para la investigación (ej: 'Buscar en registros locales individuos con historial de crueldad animal')."
             }
+        },
+        psychopathyTraits: {
+            type: Type.ARRAY,
+            description: "Evaluación de rasgos psicopáticos clave, con puntuación, evidencia y justificación para cada uno.",
+            items: {
+                type: Type.OBJECT,
+                properties: {
+                    trait: { type: Type.STRING, description: "El nombre del rasgo psicopático evaluado." },
+                    score: { type: Type.INTEGER, description: "Puntuación de 1 a 10 para el rasgo." },
+                    evidence: { type: Type.STRING, description: "Cita o evidencia del texto que respalda la puntuación." },
+                    rationale: { type: Type.STRING, description: "Justificación de cómo la evidencia conduce a la puntuación asignada." }
+                },
+                required: ["trait", "score", "evidence", "rationale"]
+            }
         }
     },
-    required: ["caseTitle", "victimAnalysis", "crimeSceneAnalysis", "reconstructionAnalysis", "offenderProfile", "operationalSuggestions"]
+    required: ["caseTitle", "victimAnalysis", "crimeSceneAnalysis", "reconstructionAnalysis", "offenderProfile", "operationalSuggestions", "psychopathyTraits"]
 };
 
 
-export const analyzeCrimeForPsychopathy = async (crimeDescription: string): Promise<AnalysisResult> => {
-    if (!process.env.API_KEY) {
-        throw new Error("API key not found. Please set the API_KEY environment variable.");
+export const analyzeCrimeForPsychopathy = async (crimeDescription: string, apiKey: string): Promise<AnalysisResult> => {
+    if (!apiKey) {
+        throw new Error("API key not found. Please provide an API key.");
     }
-    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+    const ai = new GoogleGenAI({ apiKey: apiKey });
 
     try {
         const response = await ai.models.generateContent({
@@ -104,8 +136,11 @@ export const analyzeCrimeForPsychopathy = async (crimeDescription: string): Prom
 
         return parsedResult;
 
-    } catch (error) {
+    } catch (error: any) {
         console.error("Error calling Gemini API:", error);
+        if (error.message && error.message.includes('API key not valid')) {
+            throw new Error("The provided API key is not valid. Please check your key and try again.");
+        }
         throw new Error("Failed to get a valid response from the AI model.");
     }
 };

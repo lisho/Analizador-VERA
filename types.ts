@@ -27,6 +27,7 @@ export interface AnalysisResult {
     reconstructionAnalysis?: ReconstructionAnalysis;
     offenderProfile?: OffenderProfile;
     operationalSuggestions?: string[];
+    psychopathyTraits?: Trait[];
 }
 
 // Fix: Added the missing 'Trait' interface to resolve an import error in components/TraitCard.tsx.
