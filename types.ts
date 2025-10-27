@@ -21,6 +21,7 @@ export interface OffenderProfile {
 }
 
 export interface AnalysisResult {
+    caseTitle?: string;
     victimAnalysis?: VictimAnalysis;
     crimeSceneAnalysis?: CrimeSceneAnalysis;
     reconstructionAnalysis?: ReconstructionAnalysis;

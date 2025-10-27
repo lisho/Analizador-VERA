@@ -24,12 +24,16 @@ El método V.E.R.A. es una técnica de elaboración de perfiles psicológicos de
 
 **Tu Tarea:**
 
-Analiza el siguiente texto que describe un delito violento. Aplica el método V.E.R.A. de forma estricta y devuelve tu análisis completo en el formato JSON estructurado que se te proporciona. Tu análisis debe ser objetivo, basarse únicamente en la información del caso y culminar con sugerencias prácticas para la investigación.
+Analiza el siguiente texto que describe un delito violento. Tu primera acción será crear un título conciso y descriptivo para el caso. A continuación, aplica el método V.E.R.A. de forma estricta y devuelve tu análisis completo, incluyendo el título, en el formato JSON estructurado que se te proporciona. Tu análisis debe ser objetivo, basarse únicamente en la información del caso y culminar con sugerencias prácticas para la investigación.
 `;
 
 const responseSchema = {
     type: Type.OBJECT,
     properties: {
+        caseTitle: {
+            type: Type.STRING,
+            description: "Un título conciso y descriptivo para el caso, basado en el contenido del análisis (ej: 'El Asesino del Lazo Azul')."
+        },
         victimAnalysis: {
             type: Type.OBJECT,
             description: "Pilar V: Análisis de la Víctima. Se centra en por qué fue elegida.",
@@ -73,7 +77,7 @@ const responseSchema = {
             }
         }
     },
-    required: ["victimAnalysis", "crimeSceneAnalysis", "reconstructionAnalysis", "offenderProfile", "operationalSuggestions"]
+    required: ["caseTitle", "victimAnalysis", "crimeSceneAnalysis", "reconstructionAnalysis", "offenderProfile", "operationalSuggestions"]
 };
 
 
