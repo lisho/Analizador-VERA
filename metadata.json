@@ -1,0 +1,5 @@
+{
+  "name": "VERA Psychopathy Trait Analyzer",
+  "description": "An AI-assisted application using the VERA method to help in the automated detection of psychopathic traits from case files of violent crimes with unidentified perpetrators. This tool is intended for criminological research and analysis support.",
+  "requestFramePermissions": []
+}
